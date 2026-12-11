@@ -1,0 +1,17 @@
+body {
+  margin: 0;
+  font-family: Georgia, serif;
+  background: #f6f1ea;
+  color: #2d2a26;
+}
+.shop-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 24px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+  padding: 24px;
+}

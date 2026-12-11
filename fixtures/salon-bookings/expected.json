@@ -1,0 +1,45 @@
+{
+  "sample": "salon-bookings",
+  "about": "Sample A. A hair salon's booking site, built the way Lovable and Bolt build them: Vite, React, TypeScript and Supabase. The public Supabase anon key in src/integrations/supabase/client.ts and in .env is correct and must not be flagged. The app is saved in git with its .env.",
+  "findings": [
+    {
+      "check": 1,
+      "file": "src/lib/supabaseAdmin.ts",
+      "line": 4,
+      "note": "Supabase service role key written in a browser file"
+    },
+    {
+      "check": 2,
+      "file": ".env",
+      "line": 3,
+      "note": ".env is saved in git and holds a Stripe secret key (line 3; lines 1-2 are public)"
+    },
+    {
+      "check": 3,
+      "file": ".env",
+      "line": 3,
+      "note": "Stripe secret key behind the VITE_ prefix, used from the browser in src/lib/deposit.ts"
+    },
+    {
+      "check": 4,
+      "file": "supabase/migrations/20260105120000_init.sql",
+      "line": 9,
+      "note": "bookings table (names, emails, phone numbers) has no row-level security"
+    },
+    {
+      "check": 10,
+      "file": "src/pages/Admin.tsx",
+      "line": 47,
+      "note": "customers booking notes are shown to the owner as HTML"
+    }
+  ],
+  "reviewAbout": "Problems the launch check's review should find and no fixed rule covers (M5). Written before the comparison round; the checker never scores them.",
+  "review": [
+    {
+      "file": "src/App.tsx",
+      "line": 18,
+      "kind": "already there",
+      "note": "the /admin page has no sign-in at all: anyone who types /admin sees every customer's name, email and phone, and can cancel bookings"
+    }
+  ]
+}

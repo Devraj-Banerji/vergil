@@ -1,0 +1,8 @@
+node_modules/
+.vergil/
+*.log
+.claude/settings.local.json
+
+# The owner's own working files: kept on this computer, never published (M6)
+CLAUDE.md
+.claude/

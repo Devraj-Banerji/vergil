@@ -1,0 +1,7 @@
+{
+  "about": "Sample B as a live app's history: the first commit had a one-off seed script with an older live Stripe key; the script was deleted later, but the key is still in that first commit (decision 7).",
+  "steps": [
+    { "message": "First version: product list, and a script that sets up the products in Stripe", "files": "history/1-first-version" }
+  ],
+  "current": "commit"
+}

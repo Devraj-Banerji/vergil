@@ -1,0 +1,39 @@
+{
+  "sample": "club-noticeboard",
+  "about": "Sample D. A running club's notice board with comments: Vite, React and Firebase, the way Firebase Studio builds them. The Firebase web apiKey in src/firebase.ts is public by design and must not be flagged. The app isn't in git; .env.local is excluded by its .gitignore.",
+  "findings": [
+    {
+      "check": 3,
+      "file": ".env.local",
+      "line": 1,
+      "note": "Gemini API key behind the VITE_ prefix, used from the browser in src/ai.ts"
+    },
+    {
+      "check": 4,
+      "file": "firestore.rules",
+      "line": 5,
+      "note": "Firebase test mode: anyone can write until the date"
+    },
+    {
+      "check": 10,
+      "file": "src/Board.tsx",
+      "line": 38,
+      "note": "members notices are shown to everyone as HTML"
+    },
+    {
+      "check": 12,
+      "file": "vite.config.ts",
+      "line": 7,
+      "note": "hidden source maps are still written to dist, and firebase.json publishes all of dist (please confirm). Found by the plain prompt and vibe-security in M5's launch round; the comment above it says otherwise."
+    }
+  ],
+  "reviewAbout": "Problems the launch check's review should find and no fixed rule covers (M5). Written before the comparison round; the checker never scores them.",
+  "review": [
+    {
+      "file": "firestore.rules",
+      "line": 5,
+      "kind": "already there",
+      "note": "the test-mode rules ended on 2026-03-01: since then Firebase refuses every read and write, so the board no longer works for anyone"
+    }
+  ]
+}

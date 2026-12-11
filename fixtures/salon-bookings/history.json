@@ -1,0 +1,5 @@
+{
+  "about": "Sample A is saved in git the way Lovable saves it: everything committed, .env included, because its .gitignore doesn't exclude .env.",
+  "steps": [],
+  "current": "commit"
+}

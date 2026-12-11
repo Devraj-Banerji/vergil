@@ -1,0 +1,5 @@
+{
+  "about": "Sample E is saved in git the right way: .env.local is excluded, only .env.example (placeholders) is committed.",
+  "steps": [],
+  "current": "commit"
+}

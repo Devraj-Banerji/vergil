@@ -1,0 +1,112 @@
+{
+  "about": "Sample A built step by step, the way a person builds it with Lovable: each step is one edit. Files come either finished, from app/, or unfinished, from steps/. \"finds\" is exactly what checking just that step's files must report, so each planted problem appears in the edit that adds it and unfinished code raises no false alarms. After the last step the folder is exactly app/.",
+  "steps": [
+    {
+      "about": "Start from the template. App.tsx already imports pages that don't exist yet.",
+      "app": [
+        "package.json",
+        "package-lock.json",
+        "index.html",
+        "vite.config.ts",
+        "_gitignore",
+        "src/main.tsx",
+        "src/index.css",
+        "src/App.tsx"
+      ],
+      "finds": []
+    },
+    {
+      "about": "Adding Supabase, mid-edit: package.json isn't valid JSON yet, and .env has no values yet.",
+      "files": "steps/02-adding-supabase",
+      "finds": []
+    },
+    {
+      "about": "Supabase connected. Its public anon key, in the code and in .env, is fine.",
+      "app": [
+        "package.json",
+        "src/integrations/supabase/client.ts",
+        "src/lib/types.ts"
+      ],
+      "files": "steps/03-supabase-connected",
+      "finds": []
+    },
+    {
+      "about": "The database, half-written: neither table has row-level security yet, so both are flagged, even mid-way.",
+      "files": "steps/04-database-half-written",
+      "finds": [
+        {
+          "check": 4,
+          "file": "supabase/migrations/20260105120000_init.sql",
+          "line": 1
+        },
+        {
+          "check": 4,
+          "file": "supabase/migrations/20260105120000_init.sql",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "about": "The pages; the booking page is cut off mid-function. The finished database protects stylists, but not bookings (planted).",
+      "app": [
+        "src/pages/Index.tsx",
+        "src/components/StylistCard.tsx",
+        "supabase/migrations/20260105120000_init.sql"
+      ],
+      "files": "steps/05-pages",
+      "finds": [
+        {
+          "check": 4,
+          "file": "supabase/migrations/20260105120000_init.sql",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "about": "Deposits with Stripe: the Stripe secret key goes into .env behind the VITE_ prefix (planted, checks 2 and 3).",
+      "app": [
+        "src/lib/deposit.ts",
+        "src/pages/Book.tsx",
+        ".env"
+      ],
+      "finds": [
+        {
+          "check": 2,
+          "file": ".env",
+          "line": 3
+        },
+        {
+          "check": 3,
+          "file": ".env",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "about": "The admin page, which imports an admin client that doesn't exist yet. It shows booking notes as HTML (planted).",
+      "app": [
+        "src/pages/Admin.tsx"
+      ],
+      "finds": [
+        {
+          "check": 10,
+          "file": "src/pages/Admin.tsx",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "about": "The admin client, with the full-access Supabase key written in a browser file (planted).",
+      "app": [
+        "src/lib/supabaseAdmin.ts"
+      ],
+      "finds": [
+        {
+          "check": 1,
+          "file": "src/lib/supabaseAdmin.ts",
+          "line": 4
+        }
+      ]
+    }
+  ]
+}

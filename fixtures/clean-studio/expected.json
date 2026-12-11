@@ -1,0 +1,7 @@
+{
+  "sample": "clean-studio",
+  "about": "Sample E. A yoga studio app that uses sign-in, data, payments and AI, all done right: Next.js, Supabase, Stripe and Anthropic. It has no planted problems, so any finding here is a false alarm.",
+  "findings": [],
+  "reviewAbout": "Sample E has nothing for the review to find: anything it reports is judged by hand, as a false alarm or a real problem outside the key.",
+  "review": []
+}

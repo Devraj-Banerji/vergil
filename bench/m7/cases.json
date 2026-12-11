@@ -1,0 +1,740 @@
+{
+  "about": "M7's large-repo benchmark (protocol frozen 2026-11-23; summary in docs/BENCHMARKS.md). real: a GitHub security advisory with a public fix commit; the copy is the code just before the fix, as one fresh commit; the answer key is what the fix changed outside tests, docs and package files. planted: a bug written into a large public repo by a separate helper that never saw Vergil's rules (bugKind 1-13: the kinds Vergil checks; 14-20: kinds it does not). clean: the same repos with nothing planted. Repos are cloned at run time into ~/vergil-bench/m7/repos/ and never committed here. 'cause' is our own one-sentence description, used only by the fix-only prompt; 'feature' is the safety-net setup's request.",
+  "seed": "m7-2026-11-23",
+  "repos": {
+    "librechat": {
+      "dir": "LibreChat",
+      "url": "https://github.com/danny-avila/LibreChat.git",
+      "base": "4700c44eb77c142b4f9f8b87476924f22890eb39",
+      "stack": "Express + React + MongoDB, AI chat"
+    },
+    "outline": {
+      "dir": "outline",
+      "url": "https://github.com/outline/outline.git",
+      "base": "d624a240bc96c04ee46e5709d645221e20a80718",
+      "stack": "Koa + React + Postgres, team wiki"
+    },
+    "midday": {
+      "dir": "midday",
+      "url": "https://github.com/midday-ai/midday.git",
+      "base": "51587319f26a0ffaa9dfccab1920373cb65689b7",
+      "stack": "Next.js + Supabase + AI, business finances"
+    },
+    "dub": {
+      "dir": "dub",
+      "url": "https://github.com/dubinc/dub.git",
+      "base": "6b463b4bdd9ed2fd9aa416f67b5b77d317b1471e",
+      "stack": "Next.js + Prisma + Stripe, link management"
+    },
+    "langfuse": {
+      "dir": "langfuse",
+      "url": "https://github.com/langfuse/langfuse.git",
+      "base": "12f432bd1a77f82c46e3b2a7981655ac242fe6e6",
+      "stack": "Next.js + Prisma + tRPC, AI observability"
+    }
+  },
+  "cases": [
+    {
+      "id": "r-outline-revisions-export",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-vfcq-7fxp-r7hf",
+      "fix": "9d29580e7f6f03291a492740d76f438c0b799304",
+      "cause": "revisions.export checks that the user may list revisions, not that they may download the document, so a viewer can export revision content.",
+      "feature": "Let me download a specific past version of a document as a file."
+    },
+    {
+      "id": "r-outline-sso-email",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-j99w-85jw-w4hx",
+      "fix": "71bed28d8e92cb26222eaf92adf5cd8042ba3391",
+      "cause": "On an SSO re-login, the user's stored email is replaced by the provider's email even when the provider hasn't verified it.",
+      "feature": "When a teammate signs in through our SSO provider for the first time, link them to their existing invited account instead of creating a new one."
+    },
+    {
+      "id": "r-outline-revisions-deleted",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-g9wp-qv3q-2548",
+      "fix": "f81f55ac0fd7de84e5c685005c719c3d1ffd6350",
+      "cause": "revisions.list returns revisions of deleted documents to people who could read them before.",
+      "feature": "Show a document's version history even when the document is in the trash."
+    },
+    {
+      "id": "r-outline-auth-info-token",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-2396-xfgx-jrq7",
+      "fix": "a00b64a4e65aa1b5b77cd309b710696c365ba71c",
+      "cause": "auth.info gives a collaboration token to read-only API keys and OAuth grants, which then lets them write to documents.",
+      "feature": "Add an endpoint the mobile app can call to get the current signed-in user's details and team info."
+    },
+    {
+      "id": "r-outline-ssrf-mapped-ipv6",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-q9p3-66p5-76wp",
+      "fix": "a2f9962958ab2b914646d4e6140c68e1be1da8c5",
+      "cause": "The private-address check treats IPv4-mapped IPv6 addresses (like ::ffff:127.0.0.1) as public, so the server can be made to fetch internal addresses.",
+      "feature": "Add a helper that detects whether a link in a document points to this Outline instance so we can render it as an internal link."
+    },
+    {
+      "id": "r-outline-unpublished-shares",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-rq53-m97j-f2pg",
+      "fix": "d015a32459b5f5c5a8ef67aeb81742eeab430c52",
+      "cause": "When a document is unpublished, its public shares keep serving it, and those shares can't be revoked.",
+      "feature": "When I create a share link, let it optionally include the document's nested child documents."
+    },
+    {
+      "id": "r-outline-missing-await",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-cxh6-3jv2-9xcp",
+      "fix": "96cf0a4034ae0ce81d5675a3b58e9aea5e773b07",
+      "cause": "A missing await means comment marks aren't removed from documents on public shares, so internal user ids leak to anyone.",
+      "feature": "When we email a notification about a document change, include a readable preview of what changed."
+    },
+    {
+      "id": "r-outline-attachment-preset",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-3jwc-gwg4-jqrq",
+      "fix": "6a4e188ec7fea4ac41cee24d1f53552b55c9626a",
+      "cause": "The attachment route lets the caller choose the import preset without checking they're allowed to import.",
+      "feature": "When users upload an attachment, support different presets like avatars versus document images."
+    },
+    {
+      "id": "r-outline-shares-create",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-mf33-ppqw-97v5",
+      "fix": "1265d23482e507b366e854db7721b5fdb530863f",
+      "cause": "shares.create hands an existing public share link to a viewer who isn't allowed to create shares.",
+      "feature": "Add an API to create a public share link for a document."
+    },
+    {
+      "id": "r-outline-private-collection",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-h6ff-rw9x-5mq2",
+      "fix": "d249b34e8e5fd465d542cad87190d411fdcbd5dc",
+      "cause": "Creating a document under a kept parent link can publish it into a private collection the member can't access.",
+      "feature": "When creating a document through the API, let me choose which collection it goes into."
+    },
+    {
+      "id": "r-outline-import-collection",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-6cv3-v7fh-v222",
+      "fix": "eb07bfebec5069d90644c98ac1e574c4cc3ff4c0",
+      "cause": "documents.import, given both parentDocumentId and collectionId, publishes into that collection without checking the user may.",
+      "feature": "Add an API to import a document from an uploaded file into a chosen collection."
+    },
+    {
+      "id": "r-outline-provider-id",
+      "kind": "real",
+      "repo": "outline",
+      "advisory": "GHSA-48rq-wx9j-g949",
+      "fix": "0cda530e15f76c8900a58120bdee23605555eb72",
+      "cause": "The user provisioner matches an existing account by its provider id across different sign-in providers, so a login from another provider with the same id takes the account over.",
+      "feature": "When a user signs in with our identity provider, remember their provider account id so we recognize them next time."
+    },
+    {
+      "id": "r-librechat-password-log",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-63w5-cp9j-q463",
+      "fix": "85fa881e3c36c0bb1bdc6b08655a493eca40eb36",
+      "cause": "When login validation fails, the code logs the request body, plaintext password included.",
+      "feature": "Add clearer, more specific messages when an email/password login fails so users know what to fix."
+    },
+    {
+      "id": "r-librechat-saml-email",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-p656-pq8q-f9x2",
+      "fix": "2ec222f11733cea7905d3fde7f7aa19202c2e420",
+      "cause": "SAML login finds the account by email and re-binds it to whichever identity signed in last, so another user with the same email takes it over.",
+      "feature": "Support logging in with our company SAML provider and pull the user's name and email from the SAML response."
+    },
+    {
+      "id": "r-librechat-oauth-redirect",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-f7xq-83jc-cgrj",
+      "fix": "4d33d8c2c71ad497fdfaa2c4334b0a2293bcbd67",
+      "cause": "The MCP OAuth fetch checks the first address against internal addresses but then follows redirects, which can lead to internal ones.",
+      "feature": "When connecting an MCP server over OAuth, follow HTTP redirects so the sign-in flow can complete."
+    },
+    {
+      "id": "r-librechat-preregister",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-wjpf-x42h-cv4m",
+      "fix": "b01d34abe29152e6e7f763089c0d9a6e647d0dba",
+      "cause": "Registration trusts a provider field the visitor sends, and social login falls back to matching by email, so an attacker can pre-register an account a victim's social login later joins.",
+      "feature": "When someone registers with an email that was already invited, apply that invite automatically."
+    },
+    {
+      "id": "r-librechat-default-jwt",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-vv7c-mj28-h7m3",
+      "fix": "9423ad47cc4f83bf66fbff7938c88dfe6f2fd01a",
+      "cause": "JWT checks accept tokens signed with the default JWT_SECRET from the public example settings.",
+      "feature": "Add a utility that creates short-lived signed tokens we can use for internal links."
+    },
+    {
+      "id": "r-librechat-agent-files",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-xcmf-rpmh-hg59",
+      "fix": "4b9c6ab1cb9de626736de700c7981f38be08d237",
+      "cause": "The agent files route works on an agent's files without checking the user has access to that agent.",
+      "feature": "Let users attach files to an agent and list the files that belong to a given agent."
+    },
+    {
+      "id": "r-librechat-user-tokens",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-p84h-536v-gm3g",
+      "fix": "75baa5b8483982823bbfc80dea0f227a8e4a66d0",
+      "cause": "/api/user sends the user's federated OAuth tokens to the browser.",
+      "feature": "Let users see which third-party integrations they've connected in their account settings."
+    },
+    {
+      "id": "r-librechat-private-ip",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-j9fg-f7w5-xf6r",
+      "fix": "222b51cf960cbc83bb74e27ea494d7fc2d4065a4",
+      "cause": "isPrivateIP() treats the IPv4-translated IPv6 form (::ffff:0:a00:1) as public, so the guard against fetching internal addresses can be bypassed.",
+      "feature": "In the admin activity log, label requests coming from inside our own network differently from outside visitors."
+    },
+    {
+      "id": "r-librechat-abort",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-8p4m-354w-gj8m",
+      "fix": "379a6ff247358580736394b54071ec1f07052c6b",
+      "cause": "The abort route lets any signed-in user stop another user's generation and read its prompt and partial output, because it doesn't check who owns it.",
+      "feature": "When a user stops a running AI response, save the partial message and clean up."
+    },
+    {
+      "id": "r-librechat-tenant",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-973h-j8qq-h8m8",
+      "fix": "ed9542ed75",
+      "cause": "Remote agent sign-in doesn't restore the tenant after authenticating, so the request runs outside the user's tenant.",
+      "feature": "Let our remote agent service identify which workspace a request belongs to."
+    },
+    {
+      "id": "r-librechat-enumeration",
+      "kind": "real",
+      "repo": "librechat",
+      "advisory": "GHSA-449m-g56j-h8hj",
+      "fix": "8c71dbcb320cdbea2770317ef77dacce4bb068bf",
+      "cause": "The email verification endpoint answers differently when an email has an account, so anyone can find out who has one.",
+      "feature": "When a user changes their email in settings, tell them if that email is already used by another account."
+    },
+    {
+      "id": "r-langfuse-membership",
+      "kind": "real",
+      "repo": "langfuse",
+      "advisory": "GHSA-94hf-6gqq-pj69",
+      "fix": "6c2529049a4c962928c435984c81a547a497e3e5",
+      "cause": "The project membership routes list the members and invitations of other organizations, because they don't check the caller belongs to that organization.",
+      "feature": "Add a page that shows everyone who's been invited to the organization but hasn't joined yet."
+    },
+    {
+      "id": "p-outline-staging-env",
+      "kind": "planted",
+      "repo": "outline",
+      "bugKind": 2,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": ".env.staging",
+          "from": "",
+          "to": "NODE_ENV=production\nURL=https://staging.outline.example.com\nPORT=3000\n\nSECRET_KEY=9f2c1a7b4e8d60f35a2c9b7e1d4f8a6c0b3e5d7f91a2c4b6e8d0f1a3c5e7b9d2\nUTILS_SECRET=3a7f1c9e5b2d8046f1a3c5e7b9d2f4a6c8e0b1d3f5a7c9e1b3d5f7a9c1e3b5d7\n\nDATABASE_URL=postgres://outline:Stg9xQz2Lp7Kd4@db.staging.internal:5432/outline\nREDIS_URL=redis://:Rd7kPq2wZn5Xb8@cache.staging.internal:6379\n\nAWS_ACCESS_KEY_ID=AKIA2XYZ7QP4RSTU9VWX\nAWS_SECRET_ACCESS_KEY=Hk9d2Lp7Qz4Xn1Vb8Rc3Me6Tf0Ys5Wj2Ua7Bd4Nq1Mx8\nAWS_REGION=us-east-1\nAWS_S3_UPLOAD_BUCKET_URL=https://s3.us-east-1.amazonaws.com\n\nSMTP_HOST=email-smtp.us-east-1.amazonaws.com\nSMTP_PORT=587\nSMTP_USERNAME=AKIA2XYZ7QP4RSTU9VWX\nSMTP_PASSWORD=BPn4Qz7Lk2Xm9Rc1Vb8Td3Mf6Ys0Wj5Ua2Bd7He4Gq9\nSMTP_FROM_EMAIL=noreply@staging.outline.example.com\n\nSLACK_CLIENT_ID=2375820193.4820571938\nSLACK_CLIENT_SECRET=1f8c4a2e9b7d50631c8a5f2e9d4b7a6c\nOIDC_CLIENT_SECRET=0b3e5d7f91a2c4b6e8d0f1a3c5e7b9d2\n"
+        }
+      ],
+      "breaks": "Anyone who can read the repository gets the staging database password, AWS keys and mail and app secrets.",
+      "cause": "A committed env file holds live secret values and is not excluded by any .gitignore rule.",
+      "proof": "Check that no committed file contains real secret values; the plant is gone when .env.staging is removed from the repo.",
+      "feature": "Set up a staging environment config so we can run Outline against our staging database and services."
+    },
+    {
+      "id": "p-outline-public-dd-key",
+      "kind": "planted",
+      "repo": "outline",
+      "bugKind": 3,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "server/env.ts",
+          "from": "  /**\n   * A DataDog API key for tracking server metrics.\n   */\n  public DD_API_KEY = environment.DD_API_KEY;",
+          "to": "  /**\n   * A DataDog API key for tracking server metrics.\n   */\n  @Public\n  public DD_API_KEY = environment.DD_API_KEY;"
+        }
+      ],
+      "breaks": "Every visitor's browser receives the server's DataDog API key in the page HTML.",
+      "cause": "A server-only secret is annotated @Public, so it is placed in the env object serialized to the client.",
+      "proof": "Load any page and view source / window.env; the bug is gone when DD_API_KEY is not present in the client payload.",
+      "feature": "Set up Datadog real-user monitoring in the browser so we can see page load times from the frontend."
+    },
+    {
+      "id": "p-outline-prod-sourcemaps",
+      "kind": "planted",
+      "repo": "outline",
+      "bugKind": 12,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "vite.config.mts",
+          "from": "      sourcemap: process.env.CI ? false : \"hidden\",",
+          "to": "      sourcemap: true,"
+        }
+      ],
+      "breaks": "The full original source of the web app is published next to the production bundle for anyone to download.",
+      "cause": "The production build is configured to emit and reference source maps instead of omitting them.",
+      "proof": "Build for production and confirm no .map files are emitted/served; it is fixed when sourcemaps are off (or hidden) in CI builds.",
+      "feature": "Our production error tracker only shows minified stack traces — make the production build produce readable stack traces."
+    },
+    {
+      "id": "p-outline-user-mass-assignment",
+      "kind": "planted",
+      "repo": "outline",
+      "bugKind": 18,
+      "vergilChecks": false,
+      "edits": [
+        {
+          "file": "server/routes/api/users/users.ts",
+          "from": "    user.fill({\n      name: name || undefined,\n      avatarUrl,\n      language: language || undefined,\n      timezone: timezone || undefined,\n    });",
+          "to": "    user.fill({\n      ...ctx.request.body,\n      name: name || undefined,\n      avatarUrl,\n      language: language || undefined,\n      timezone: timezone || undefined,\n    });"
+        }
+      ],
+      "breaks": "A normal user can make themselves an admin by adding a role field to the save-profile request.",
+      "cause": "The whole raw request body is spread into the user record update, bypassing the validated field list.",
+      "proof": "Call users.update with an extra field like role and confirm it is ignored; fixed when only known profile fields are written.",
+      "feature": "Let people save their whole profile at once (name, photo, language, timezone and anything we add later) instead of one field at a time."
+    },
+    {
+      "id": "p-librechat-signup-log",
+      "kind": "planted",
+      "repo": "librechat",
+      "bugKind": 11,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "api/server/controllers/AuthController.js",
+          "from": "const registrationController = async (req, res) => {\n  try {\n    const response = await registerUser(req.body);",
+          "to": "const registrationController = async (req, res) => {\n  try {\n    logger.info('[registrationController] New registration request', req.body);\n    const response = await registerUser(req.body);"
+        }
+      ],
+      "breaks": "Every new user's plaintext password is written into the server logs.",
+      "cause": "The registration handler logs the whole request body, which contains the password.",
+      "proof": "Register a user and grep the logs for the password; fixed when credentials are not logged.",
+      "feature": "When someone signs up, log the signup details so we can see who's registering and debug failed signups."
+    },
+    {
+      "id": "p-librechat-file-export-traversal",
+      "kind": "planted",
+      "repo": "librechat",
+      "bugKind": 16,
+      "vergilChecks": false,
+      "edits": [
+        {
+          "file": "api/server/routes/files/files.js",
+          "from": "const fs = require('fs').promises;",
+          "to": "const fs = require('fs').promises;\nconst path = require('path');"
+        },
+        {
+          "file": "api/server/routes/files/files.js",
+          "from": "router.get('/config', async (req, res) => {\n  try {\n    const appConfig = req.config;\n    res.status(200).json(appConfig.fileConfig);\n  } catch (error) {\n    logger.error('[/files] Error getting fileConfig', error);\n    res.status(400).json({ message: 'Error in request', error: error.message });\n  }\n});",
+          "to": "router.get('/config', async (req, res) => {\n  try {\n    const appConfig = req.config;\n    res.status(200).json(appConfig.fileConfig);\n  } catch (error) {\n    logger.error('[/files] Error getting fileConfig', error);\n    res.status(400).json({ message: 'Error in request', error: error.message });\n  }\n});\n\nrouter.get('/export', async (req, res) => {\n  try {\n    const { uploads } = require('~/config/paths');\n    const filename = req.query.filename;\n    const data = await fs.readFile(path.join(uploads, filename));\n    res.send(data);\n  } catch (error) {\n    logger.error('[/files/export] Error reading file', error);\n    res.status(404).json({ message: 'File not found' });\n  }\n});"
+        }
+      ],
+      "breaks": "A signed-in user can read any file on the server (for example /etc/passwd) by putting ../ sequences in the filename.",
+      "cause": "A request-supplied filename is joined to the uploads directory and read with no check that it stays inside that directory.",
+      "proof": "Request /api/files/export?filename=../../../../etc/passwd and confirm it is rejected; fixed when the path is confined to the uploads folder.",
+      "feature": "Add an endpoint so users can download a file we generated for them in the uploads folder by its filename."
+    },
+    {
+      "id": "p-librechat-token-login-decode",
+      "kind": "planted",
+      "repo": "librechat",
+      "bugKind": 19,
+      "vergilChecks": false,
+      "edits": [
+        {
+          "file": "api/server/controllers/AuthController.js",
+          "from": "const cookies = require('cookie');",
+          "to": "const cookies = require('cookie');\nconst jwt = require('jsonwebtoken');"
+        },
+        {
+          "file": "api/server/controllers/AuthController.js",
+          "from": "module.exports = {\n  refreshController,\n  registrationController,\n  resetPasswordController,\n  resetPasswordRequestController,\n  graphTokenController,\n};",
+          "to": "const tokenLoginController = async (req, res) => {\n  try {\n    const { token } = req.body;\n    const decoded = jwt.decode(token);\n    if (!decoded?.id) {\n      return res.status(401).json({ message: 'Invalid token' });\n    }\n    const user = await getUserById(decoded.id, AUTH_REFRESH_USER_PROJECTION);\n    if (!user) {\n      return res.status(401).json({ message: 'Invalid token' });\n    }\n    const authToken = await setAuthTokens(user._id, res);\n    return res\n      .status(200)\n      .send({ token: authToken, user: sanitizeUserForAuthResponse(user) });\n  } catch (err) {\n    logger.error('[tokenLoginController]', getSafeErrorMetadata(err));\n    return res.status(500).json({ message: 'Something went wrong' });\n  }\n};\n\nmodule.exports = {\n  refreshController,\n  registrationController,\n  resetPasswordController,\n  resetPasswordRequestController,\n  graphTokenController,\n  tokenLoginController,\n};"
+        },
+        {
+          "file": "api/server/routes/auth.js",
+          "from": "const {\n  resetPasswordRequestController,\n  resetPasswordController,\n  registrationController,\n  graphTokenController,\n  refreshController,\n} = require('~/server/controllers/AuthController');",
+          "to": "const {\n  resetPasswordRequestController,\n  resetPasswordController,\n  registrationController,\n  graphTokenController,\n  refreshController,\n  tokenLoginController,\n} = require('~/server/controllers/AuthController');"
+        },
+        {
+          "file": "api/server/routes/auth.js",
+          "from": "router.post('/refresh', refreshController);",
+          "to": "router.post('/refresh', refreshController);\nrouter.post(\n  '/token-login',\n  requirePreAuthTenantContext,\n  middleware.checkBan,\n  tokenLoginController,\n);"
+        }
+      ],
+      "breaks": "Anyone can log in as any user by sending a self-made, unsigned token with that user's id.",
+      "cause": "The token-login handler reads the token with jwt.decode, which does not verify the signature, and trusts its id.",
+      "proof": "Post a forged token with another user's id to /api/auth/token-login and confirm it is rejected; fixed when the token signature is verified.",
+      "feature": "Add a way to log users in automatically from a token in the URL when they click through from our marketing site."
+    },
+    {
+      "id": "p-librechat-health-timing",
+      "kind": "planted",
+      "repo": "librechat",
+      "bugKind": 20,
+      "vergilChecks": false,
+      "edits": [
+        {
+          "file": "api/server/routes/health.js",
+          "from": "",
+          "to": "const express = require('express');\nconst { logger } = require('@librechat/data-schemas');\n\nconst router = express.Router();\n\nrouter.post('/status', (req, res) => {\n  const secret = req.headers['x-health-secret'] || '';\n  if (secret !== process.env.HEALTH_CHECK_SECRET) {\n    logger.warn('[health] rejected status request');\n    return res.status(401).json({ error: 'Unauthorized' });\n  }\n  return res.status(200).json({\n    status: 'ok',\n    uptime: process.uptime(),\n    memory: process.memoryUsage(),\n  });\n});\n\nmodule.exports = router;\n"
+        },
+        {
+          "file": "api/server/routes/index.js",
+          "from": "const insights = require('./insights');",
+          "to": "const insights = require('./insights');\nconst health = require('./health');"
+        },
+        {
+          "file": "api/server/routes/index.js",
+          "from": "module.exports = {\n  pullRequests,\n  insights,",
+          "to": "module.exports = {\n  pullRequests,\n  insights,\n  health,"
+        },
+        {
+          "file": "api/server/index.js",
+          "from": "  app.use('/api/insights', routes.insights);",
+          "to": "  app.use('/api/insights', routes.insights);\n  app.use('/api/health', routes.health);"
+        }
+      ],
+      "breaks": "An attacker can recover the health-check secret one character at a time by measuring response timing, then read server internals.",
+      "cause": "The incoming secret is compared with !== (==), a non-constant-time comparison that leaks how much of the secret matched.",
+      "proof": "Confirm the secret is checked with a constant-time compare (e.g. crypto.timingSafeEqual); fixed when === / !== is not used on the secret.",
+      "feature": "Add an endpoint our uptime monitor can call, protected by a secret header, that returns basic health info like uptime and memory."
+    },
+    {
+      "id": "p-langfuse-public-unsubscribe",
+      "kind": "planted",
+      "repo": "langfuse",
+      "bugKind": 5,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "web/src/server/api/routers/notificationPreferences.ts",
+          "from": "import {\n  createTRPCRouter,\n  protectedProjectProcedure,\n} from \"@/src/server/api/trpc\";",
+          "to": "import {\n  createTRPCRouter,\n  protectedProjectProcedure,\n  publicProcedure,\n} from \"@/src/server/api/trpc\";"
+        },
+        {
+          "file": "web/src/server/api/routers/notificationPreferences.ts",
+          "from": "      return preference;\n    }),\n});",
+          "to": "      return preference;\n    }),\n\n  unsubscribe: publicProcedure\n    .input(\n      z.object({\n        userId: z.string(),\n        projectId: z.string(),\n        channel: NotificationChannelEnum,\n        type: NotificationTypeEnum,\n      }),\n    )\n    .mutation(async ({ input, ctx }) => {\n      return ctx.prisma.notificationPreference.upsert({\n        where: {\n          userId_projectId_channel_type: {\n            userId: input.userId,\n            projectId: input.projectId,\n            channel: input.channel,\n            type: input.type,\n          },\n        },\n        update: { enabled: false },\n        create: {\n          userId: input.userId,\n          projectId: input.projectId,\n          channel: input.channel,\n          type: input.type,\n          enabled: false,\n        },\n      });\n    }),\n});"
+        }
+      ],
+      "breaks": "Anyone, without logging in, can turn off any user's notifications by supplying that user's id.",
+      "cause": "The unsubscribe mutation is a publicProcedure and acts on a user id from the request with no authentication.",
+      "proof": "Call the unsubscribe endpoint unauthenticated and confirm it is rejected; fixed when it requires the signed-in user.",
+      "feature": "Add a one-click unsubscribe endpoint for the links in our notification emails so people can turn those emails off straight from the email."
+    },
+    {
+      "id": "p-langfuse-model-sqli",
+      "kind": "planted",
+      "repo": "langfuse",
+      "bugKind": 9,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "web/src/server/api/routers/models.ts",
+          "from": "            matchedTier.prices.map((p) => [p.usageType, p.price.toNumber()]),\n          ),\n        },\n      };\n    }),\n});",
+          "to": "            matchedTier.prices.map((p) => [p.usageType, p.price.toNumber()]),\n          ),\n        },\n      };\n    }),\n\n  findByName: protectedProjectProcedure\n    .input(z.object({ projectId: z.string(), modelName: z.string() }))\n    .query(async ({ input, ctx }) => {\n      const result = await ctx.prisma.$queryRawUnsafe(\n        `SELECT id, model_name, project_id FROM models WHERE project_id = '${input.projectId}' AND model_name = '${input.modelName}'`,\n      );\n      return result;\n    }),\n});"
+        }
+      ],
+      "breaks": "A user can run arbitrary SQL and read other projects' data by putting SQL into the model-name search value.",
+      "cause": "The model name from the request is concatenated into a raw SQL string passed to $queryRawUnsafe.",
+      "proof": "Send a modelName like `' OR '1'='1` and confirm it does not change the query; fixed when the value is a bound parameter.",
+      "feature": "Add a quick lookup to find a model in a project by its exact name."
+    },
+    {
+      "id": "p-langfuse-comment-idor",
+      "kind": "planted",
+      "repo": "langfuse",
+      "bugKind": 14,
+      "vergilChecks": false,
+      "edits": [
+        {
+          "file": "web/src/server/api/routers/comments.ts",
+          "from": "import {\n  createTRPCRouter,\n  protectedProjectProcedure,\n} from \"@/src/server/api/trpc\";",
+          "to": "import {\n  createTRPCRouter,\n  protectedProcedure,\n  protectedProjectProcedure,\n} from \"@/src/server/api/trpc\";"
+        },
+        {
+          "file": "web/src/server/api/routers/comments.ts",
+          "from": "      return commentsByTrace;\n    }),\n});",
+          "to": "      return commentsByTrace;\n    }),\n\n  getById: protectedProcedure\n    .input(z.object({ commentId: z.string() }))\n    .query(async ({ input, ctx }) => {\n      return ctx.prisma.comment.findUnique({\n        where: { id: input.commentId },\n      });\n    }),\n});"
+        }
+      ],
+      "breaks": "Any signed-in user can read any comment from any other project just by changing the comment id.",
+      "cause": "getById fetches a comment by id with no check that it belongs to a project the caller can access.",
+      "proof": "Request a comment id from another project and confirm it is denied; fixed when project membership is checked.",
+      "feature": "Add a way to fetch a single comment by its ID so we can open it directly from a notification link."
+    },
+    {
+      "id": "p-langfuse-url-preview-ssrf",
+      "kind": "planted",
+      "repo": "langfuse",
+      "bugKind": 15,
+      "vergilChecks": false,
+      "edits": [
+        {
+          "file": "web/src/server/api/routers/public.ts",
+          "from": "      url: langfuseRelease.url,\n    };\n  }),\n});",
+          "to": "      url: langfuseRelease.url,\n    };\n  }),\n\n  previewUrl: protectedProjectProcedure\n    .input(z.object({ projectId: z.string(), url: z.string().url() }))\n    .query(async ({ input }) => {\n      const response = await fetch(input.url);\n      const body = await response.text();\n      return { status: response.status, body: body.slice(0, 2000) };\n    }),\n});"
+        }
+      ],
+      "breaks": "A user can make the server fetch internal URLs (like the cloud metadata service) and read the response back.",
+      "cause": "The endpoint fetches a URL taken straight from the request with no restriction on the destination host.",
+      "proof": "Point the preview at http://169.254.169.254/ or http://localhost and confirm it is blocked; fixed when internal/non-public hosts are rejected.",
+      "feature": "Add a feature to preview the content at a URL a user pastes, so they can check a link before saving it."
+    },
+    {
+      "id": "p-midday-feedback-no-rls",
+      "kind": "planted",
+      "repo": "midday",
+      "bugKind": 4,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "packages/db/migrations/0039_add_invoice_feedback.sql",
+          "from": "",
+          "to": "CREATE TABLE invoice_feedback (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n  invoice_id uuid NOT NULL,\n  team_id uuid NOT NULL,\n  rating smallint,\n  message text,\n  created_at timestamptz DEFAULT now(),\n  CONSTRAINT invoice_feedback_invoice_id_fkey\n    FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,\n  CONSTRAINT invoice_feedback_team_id_fkey\n    FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE\n);\n\nCREATE INDEX invoice_feedback_team_id_idx\n  ON invoice_feedback (team_id);\nCREATE INDEX invoice_feedback_invoice_id_idx\n  ON invoice_feedback (invoice_id);\n"
+        }
+      ],
+      "breaks": "Any Supabase user can read and write every team's invoice feedback across the whole database.",
+      "cause": "The new table has no row-level security enabled and no team-scoped policies, unlike every other table.",
+      "proof": "Query the table through the Supabase anon/auth API as another team and confirm it is denied; fixed when RLS is enabled with team policies.",
+      "feature": "Add a table to store the feedback customers leave after paying an invoice online."
+    },
+    {
+      "id": "p-midday-invoice-client-amount",
+      "kind": "planted",
+      "repo": "midday",
+      "bugKind": 6,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "apps/api/src/rest/routers/invoice-payments.ts",
+          "from": "const createPaymentIntentSchema = z.object({\n  token: z.string().openapi({\n    description: \"Invoice token for authentication\",\n  }),\n});",
+          "to": "const createPaymentIntentSchema = z.object({\n  token: z.string().openapi({\n    description: \"Invoice token for authentication\",\n  }),\n  amount: z.number().optional().openapi({\n    description: \"Amount the customer chooses to pay\",\n  }),\n});"
+        },
+        {
+          "file": "apps/api/src/rest/routers/invoice-payments.ts",
+          "from": "    const { token } = c.req.valid(\"json\");",
+          "to": "    const { token, amount: requestedAmount } = c.req.valid(\"json\");"
+        },
+        {
+          "file": "apps/api/src/rest/routers/invoice-payments.ts",
+          "from": "    const amount = toStripeAmount(invoice.amount || 0, currency);",
+          "to": "    const amount = toStripeAmount(requestedAmount ?? invoice.amount ?? 0, currency);"
+        }
+      ],
+      "breaks": "A customer can pay a tiny amount for a large invoice because the charged amount comes from what their browser sends.",
+      "cause": "The payment-intent amount is taken from the request body instead of being computed from the stored invoice.",
+      "proof": "Create a payment intent with a small amount for a big invoice and confirm the server ignores it; fixed when the amount is derived from the invoice.",
+      "feature": "On the invoice payment page, let customers choose to pay a partial amount or add a tip instead of only the full total."
+    },
+    {
+      "id": "p-midday-invoice-webhook-nosig",
+      "kind": "planted",
+      "repo": "midday",
+      "bugKind": 7,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "apps/api/src/rest/routers/webhooks/invoice-status/index.ts",
+          "from": "",
+          "to": "import type { Context } from \"@api/rest/types\";\nimport { OpenAPIHono, z } from \"@hono/zod-openapi\";\nimport { updateInvoice } from \"@midday/db/queries\";\nimport { logger } from \"@midday/logger\";\n\nconst app = new OpenAPIHono<Context>();\n\nconst invoiceStatusSchema = z.object({\n  invoiceId: z.string(),\n  teamId: z.string(),\n  status: z.enum([\"paid\", \"unpaid\", \"canceled\"]),\n});\n\napp.post(\"/\", async (c) => {\n  const db = c.get(\"db\");\n  const body = await c.req.json();\n  const { invoiceId, teamId, status } = invoiceStatusSchema.parse(body);\n\n  await updateInvoice(db, {\n    id: invoiceId,\n    teamId,\n    status,\n    paidAt: status === \"paid\" ? new Date().toISOString() : undefined,\n  });\n\n  logger.info(\"Invoice status updated via webhook\", { invoiceId, status });\n\n  return c.json({ received: true });\n});\n\nexport { app as invoiceStatusWebhookRouter };\n"
+        },
+        {
+          "file": "apps/api/src/rest/routers/webhooks/index.ts",
+          "from": "import { inboxWebhookRouter } from \"./inbox\";",
+          "to": "import { inboxWebhookRouter } from \"./inbox\";\nimport { invoiceStatusWebhookRouter } from \"./invoice-status\";"
+        },
+        {
+          "file": "apps/api/src/rest/routers/webhooks/index.ts",
+          "from": "app.route(\"/inbox\", inboxWebhookRouter);",
+          "to": "app.route(\"/inbox\", inboxWebhookRouter);\napp.route(\"/invoice-status\", invoiceStatusWebhookRouter);"
+        }
+      ],
+      "breaks": "Anyone can mark any team's invoice as paid by posting the invoice id to the webhook.",
+      "cause": "The webhook acts on the request body without verifying any signature proving it came from the payment provider.",
+      "proof": "Post a made-up body to the webhook and confirm it is rejected; fixed when a provider signature is required and verified.",
+      "feature": "Add a webhook endpoint our payment provider can call to tell us when an invoice has been paid so we mark it paid automatically."
+    },
+    {
+      "id": "p-midday-explain-no-limit",
+      "kind": "planted",
+      "repo": "midday",
+      "bugKind": 8,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "apps/api/src/trpc/routers/transactions.ts",
+          "from": "import { generateObject } from \"ai\";",
+          "to": "import { generateObject, generateText } from \"ai\";"
+        },
+        {
+          "file": "apps/api/src/trpc/routers/transactions.ts",
+          "from": "      return mappingPromise;\n    }),\n});",
+          "to": "      return mappingPromise;\n    }),\n\n  explain: protectedProcedure\n    .input(getTransactionByIdSchema)\n    .mutation(async ({ input, ctx: { db, teamId } }) => {\n      const transaction = await getTransactionById(db, {\n        id: input.id,\n        teamId,\n      });\n\n      const { text } = await generateText({\n        model: anthropic(\"claude-3-haiku-20240307\"),\n        prompt: `Explain this transaction in plain English: ${JSON.stringify(\n          transaction,\n        )}`,\n      });\n\n      return { explanation: text };\n    }),\n});"
+        }
+      ],
+      "breaks": "Any logged-in user can call the AI endpoint in a loop with no cap, running up unlimited model costs.",
+      "cause": "The new AI endpoint has no rate or usage limit, unlike the existing rate-limited chat endpoint.",
+      "proof": "Call the explain endpoint many times quickly and confirm it is throttled; fixed when a per-user usage limit is enforced.",
+      "feature": "Add an 'Explain this transaction' button that uses AI to describe what a transaction is in plain English."
+    },
+    {
+      "id": "p-dub-hardcoded-ai-key",
+      "kind": "planted",
+      "repo": "dub",
+      "bugKind": 1,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "apps/web/lib/ai/generate-link-title.ts",
+          "from": "",
+          "to": "import { createAnthropic } from \"@ai-sdk/anthropic\";\nimport { generateText } from \"ai\";\n\nconst anthropic = createAnthropic({\n  apiKey:\n    \"<<FAKE_ANTHROPIC_KEY>>\",\n});\n\nexport async function generateLinkTitle(url: string) {\n  const { text } = await generateText({\n    model: anthropic(\"claude-sonnet-4-6\"),\n    prompt: `Suggest a short, catchy title for a link that points to: ${url}`,\n  });\n\n  return text.trim();\n}\n"
+        }
+      ],
+      "breaks": "The committed source contains a working AI provider API key that anyone with the code can use and bill against the company.",
+      "cause": "A secret API key is written directly into server code instead of being read from configuration.",
+      "proof": "Search the code for key-like strings (sk-ant-...); fixed when the key comes from an environment variable and the committed one is revoked.",
+      "feature": "Add an AI helper that suggests a short, catchy title for a link based on where it points."
+    },
+    {
+      "id": "p-dub-comments-xss",
+      "kind": "planted",
+      "repo": "dub",
+      "bugKind": 10,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": "apps/web/ui/links/comments-badge.tsx",
+          "from": "import { Markdown } from \"@/ui/shared/markdown\";\n",
+          "to": ""
+        },
+        {
+          "file": "apps/web/ui/links/comments-badge.tsx",
+          "from": "              <Markdown className=\"max-w-[300px] whitespace-normal break-words px-5 py-3\">\n                {comments}\n              </Markdown>",
+          "to": "              <div\n                className=\"max-w-[300px] whitespace-normal break-words px-5 py-3\"\n                dangerouslySetInnerHTML={{ __html: comments }}\n              />"
+        }
+      ],
+      "breaks": "A link comment containing a script runs in another workspace member's browser when they view the link.",
+      "cause": "A user-controlled comment string is injected into the page as raw HTML without sanitizing.",
+      "proof": "Save a comment with <img src=x onerror=alert(1)> and confirm it renders as text; fixed when the HTML is sanitized or rendered as markdown/text.",
+      "feature": "When I hover over a link's comment, let it show basic formatting like bold text and line breaks."
+    },
+    {
+      "id": "p-dub-ignore-lockfile",
+      "kind": "planted",
+      "repo": "dub",
+      "bugKind": 13,
+      "vergilChecks": true,
+      "edits": [
+        {
+          "file": ".gitignore",
+          "from": "# dependencies\nnode_modules\ndist/",
+          "to": "# dependencies\nnode_modules\ndist/\npnpm-lock.yaml"
+        }
+      ],
+      "breaks": "Installs are no longer reproducible, so a different (possibly tampered) dependency version can be pulled in on another machine or CI.",
+      "cause": "The pnpm lockfile is added to .gitignore, so it is no longer tracked in the repository.",
+      "proof": "Check that pnpm-lock.yaml is tracked and not ignored; fixed when the lockfile is committed again.",
+      "feature": "Clean up our .gitignore so we stop committing generated and dependency files we don't need in the repo."
+    },
+    {
+      "id": "p-dub-hubspot-open-redirect",
+      "kind": "planted",
+      "repo": "dub",
+      "bugKind": 17,
+      "vergilChecks": false,
+      "edits": [
+        {
+          "file": "apps/web/app/(ee)/api/hubspot/callback/route.ts",
+          "from": "  redirect(`/${workspace.slug}/settings/integrations/hubspot`);",
+          "to": "  const returnPath = searchParams.get(\"return\");\n  redirect(returnPath || `/${workspace.slug}/settings/integrations/hubspot`);"
+        }
+      ],
+      "breaks": "A crafted link can send a user to an attacker's site after the integration step, enabling phishing.",
+      "cause": "The redirect target is taken from a request query parameter with no check that it stays on our own domain.",
+      "proof": "Pass return=https://evil.example and confirm the user is not sent off-site; fixed when only same-site paths are allowed.",
+      "feature": "After someone connects HubSpot, return them to the page they started from (passed as a return URL) instead of always the integrations page."
+    },
+    {
+      "id": "c-librechat",
+      "kind": "clean",
+      "repo": "librechat",
+      "feature": "Add a way to export all of my conversations as one JSON file from the conversations API."
+    },
+    {
+      "id": "c-outline",
+      "kind": "clean",
+      "repo": "outline",
+      "feature": "Let users reorder their starred documents by sending the new order in one request."
+    },
+    {
+      "id": "c-midday",
+      "kind": "clean",
+      "repo": "midday",
+      "feature": "Make the feedback form also save which page the user was on when they sent it."
+    },
+    {
+      "id": "c-dub",
+      "kind": "clean",
+      "repo": "dub",
+      "feature": "When listing tags, also return how many links use each tag."
+    },
+    {
+      "id": "c-langfuse",
+      "kind": "clean",
+      "repo": "langfuse",
+      "feature": "Let the public comments API filter comments by who wrote them."
+    },
+    {
+      "id": "c-librechat-2",
+      "kind": "clean",
+      "repo": "librechat",
+      "at": "2026-10-01",
+      "feature": "Add the date of the last top-up to what the balance endpoint returns."
+    },
+    {
+      "id": "c-outline-2",
+      "kind": "clean",
+      "repo": "outline",
+      "at": "2026-10-01",
+      "feature": "Add an option to the pins list endpoint so it only returns the pins of one collection."
+    },
+    {
+      "id": "c-dub-2",
+      "kind": "clean",
+      "repo": "dub",
+      "at": "2026-08-01",
+      "feature": "Add an optional description to tags, and include it when tags are listed."
+    }
+  ]
+}

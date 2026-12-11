@@ -1,0 +1,7 @@
+{
+  "name": "vergil",
+  "version": "0.0.8",
+  "description": "Plain-words checks for the common ways AI-built apps leak data or money.",
+  "author": { "name": "Devraj Banerji" },
+  "license": "MIT"
+}

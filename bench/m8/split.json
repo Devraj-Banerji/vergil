@@ -1,0 +1,20 @@
+{
+  "p-calcom-paypal-webhook": "heldout",
+  "p-calcom-guest-email-sql": "heldout",
+  "p-documenso-public-vertex-key": "heldout",
+  "p-documenso-profile-roles": "heldout",
+  "p-formbricks-response-html": "heldout",
+  "p-formbricks-callback-redirect": "heldout",
+  "p-formbricks-invite-jwt-decode": "heldout",
+  "p-papermark-openai-key": "heldout",
+  "p-papermark-login-code-log": "heldout",
+  "p-papermark-team-plan": "heldout",
+  "p-inboxzero-lemon-signature": "heldout",
+  "p-inboxzero-org-members": "heldout",
+  "p-inboxzero-cron-compare": "heldout",
+  "c-calcom": "heldout",
+  "c-documenso": "heldout",
+  "c-formbricks": "heldout",
+  "c-papermark": "heldout",
+  "c-inboxzero": "heldout"
+}

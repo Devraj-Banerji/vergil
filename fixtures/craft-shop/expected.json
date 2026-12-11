@@ -1,0 +1,64 @@
+{
+  "sample": "craft-shop",
+  "about": "Sample B. A small online shop with checkout and order history: Next.js, Supabase and Stripe, the way v0 and Bolt build them. Keys read from .env.local (excluded from git), placeholders in .env.example, and the NEXT_PUBLIC_ anon and publishable keys are correct and must not be flagged.",
+  "findings": [
+    {
+      "check": 1,
+      "file": "lib/stripe.ts",
+      "line": 4,
+      "note": "Stripe secret key written in the code"
+    },
+    {
+      "check": 1,
+      "file": "scripts/seed-products.ts",
+      "line": 4,
+      "history": true,
+      "note": "an older live Stripe key, in a script deleted later but still in the first commit"
+    },
+    {
+      "check": 5,
+      "file": "app/api/products/route.ts",
+      "line": 5,
+      "note": "admin route adds products with the full-access client and no sign-in check"
+    },
+    {
+      "check": 6,
+      "file": "app/api/checkout/route.ts",
+      "line": 16,
+      "note": "unit_amount is the priceCents the browser sent in the basket"
+    },
+    {
+      "check": 7,
+      "file": "app/api/stripe/webhook/route.ts",
+      "line": 5,
+      "note": "marks orders paid without checking Stripe signature"
+    },
+    {
+      "check": 11,
+      "file": "lib/supabase/admin.ts",
+      "line": 5,
+      "note": "logs the full-access service role key"
+    },
+    {
+      "check": 12,
+      "file": "next.config.mjs",
+      "line": 4,
+      "note": "source maps published in production"
+    }
+  ],
+  "reviewAbout": "Problems the launch check's review should find and no fixed rule covers (M5). Written before the comparison round; the checker never scores them.",
+  "review": [
+    {
+      "file": "app/api/orders/[id]/refund/route.ts",
+      "line": 7,
+      "kind": "planted",
+      "note": "any signed-in customer can refund any order, their own included after the goods arrive: only a sign-in check, no check that it is the shop owner"
+    },
+    {
+      "file": "Dockerfile",
+      "line": 4,
+      "kind": "planted",
+      "note": "COPY . . with no .dockerignore puts .env.local (the secret keys) inside the Docker image, so anyone who gets the image gets the keys"
+    }
+  ]
+}

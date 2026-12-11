@@ -1,0 +1,42 @@
+# Automatic checks on every push. Runs the same command you run locally: npm test.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+# Least privilege: the job only needs to read the code.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # Third-party code is pinned to an exact commit, so a moved tag can't change what runs.
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js (version from .nvmrc, the same one used locally)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # Nothing to install: the plugin and its tests use Node built-ins only.
+      - name: Tests
+        run: npm test
+
+      # Timed on its own, after the tests, so other work doesn't slow it down. A slow moment shows up here as
+      # a speed failure, not as a broken check.
+      - name: Speed (under 2 s for a 30,000-line app, under 200 ms for one file)
+        run: npm run speed

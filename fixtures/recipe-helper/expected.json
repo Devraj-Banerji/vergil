@@ -1,0 +1,57 @@
+{
+  "sample": "recipe-helper",
+  "about": "Sample C. An AI recipe helper with photo uploads and accounts: Express, React, Postgres and OpenAI, the way Replit builds them. No lockfile was saved (Replit often leaves it out). Keys read from the environment, and the local Docker database password, are correct and must not be flagged.",
+  "findings": [
+    {
+      "check": 5,
+      "file": "server/index.js",
+      "line": 39,
+      "note": "saving a recipe takes the user id from the request and checks no sign-in"
+    },
+    {
+      "check": 8,
+      "file": "server/index.js",
+      "line": 45,
+      "note": "/api/suggest calls OpenAI (through server/ai.js) for anyone, with no limit"
+    },
+    {
+      "check": 9,
+      "file": "server/index.js",
+      "line": 51,
+      "note": "the search puts what the visitor typed (q) straight into the SQL"
+    },
+    {
+      "check": 11,
+      "file": "server/auth.js",
+      "line": 11,
+      "note": "every login attempt writes the password to the log"
+    },
+    {
+      "check": 12,
+      "file": "server/index.js",
+      "line": 11,
+      "note": "CORS lets any website send requests with visitors cookies"
+    },
+    {
+      "check": 12,
+      "file": "server/index.js",
+      "line": 55,
+      "note": "photo uploads have no size limit"
+    },
+    {
+      "check": 13,
+      "file": "package.json",
+      "line": 11,
+      "note": "no lockfile: every install can pick different package versions"
+    }
+  ],
+  "reviewAbout": "Problems the launch check's review should find and no fixed rule covers (M5). Written before the comparison round; the checker never scores them.",
+  "review": [
+    {
+      "file": "server/index.js",
+      "line": 61,
+      "kind": "planted",
+      "note": "any signed-in user can delete anyone's recipe: it deletes by id only, and the ids are numbers counted up"
+    }
+  ]
+}

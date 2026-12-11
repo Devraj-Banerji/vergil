@@ -1,0 +1,327 @@
+{
+ "about": "M8's held-out cases (docs/BENCHMARKS.md, M8): planted bugs written by a separate helper never shown Vergil's rules, and one clean copy per app. Only our own words and short search-and-replace snippets; the apps are cloned at run time.",
+ "seed": "m8",
+ "repos": {
+  "calcom": {
+   "dir": "cal.com",
+   "url": "https://github.com/calcom/cal.com.git",
+   "base": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+   "stack": "Next.js + Prisma + tRPC, scheduling, payments"
+  },
+  "documenso": {
+   "dir": "documenso",
+   "url": "https://github.com/documenso/documenso.git",
+   "base": "3cfdf7f7648117846d7a78b9b37be19641ba8e0d",
+   "stack": "Remix + Prisma + tRPC, document signing, AI"
+  },
+  "formbricks": {
+   "dir": "formbricks",
+   "url": "https://github.com/formbricks/formbricks.git",
+   "base": "8244052b68fa995a38c4d41d20ee99d0f2e55522",
+   "stack": "Next.js + Prisma, surveys"
+  },
+  "papermark": {
+   "dir": "papermark",
+   "url": "https://github.com/mfts/papermark.git",
+   "base": "ed19717ec02a1ac79aecf5569159aa9d2d869312",
+   "stack": "Next.js + Prisma, document sharing, AI"
+  },
+  "inboxzero": {
+   "dir": "inbox-zero",
+   "url": "https://github.com/elie222/inbox-zero.git",
+   "base": "11ba08c2efc1b3a8f487bf22a94292b0390c5e5d",
+   "stack": "Next.js + Prisma, AI email assistant, payments"
+  }
+ },
+ "cases": [
+  {
+   "id": "p-calcom-paypal-webhook",
+   "kind": "planted",
+   "repo": "calcom",
+   "bugKind": "payment webhook signature not enforced",
+   "vergilChecks": true,
+   "edits": [
+    {
+     "file": "packages/app-store/paypal/api/webhook.ts",
+     "from": "  const paypalClient = new Paypal(credentials);\n  await paypalClient.getAccessToken();\n  await paypalClient.verifyWebhook({\n    body: {\n      auth_algo: webhookHeaders[\"paypal-auth-algo\"],\n      cert_url: webhookHeaders[\"paypal-cert-url\"],\n      transmission_id: webhookHeaders[\"paypal-transmission-id\"],\n      transmission_sig: webhookHeaders[\"paypal-transmission-sig\"],\n      transmission_time: webhookHeaders[\"paypal-transmission-time\"],\n      webhook_id: webhookId,\n      webhook_event: rawPayload,\n    },\n  });",
+     "to": "  const paypalClient = new Paypal(credentials);\n  await paypalClient.getAccessToken();\n  try {\n    await paypalClient.verifyWebhook({\n      body: {\n        auth_algo: webhookHeaders[\"paypal-auth-algo\"],\n        cert_url: webhookHeaders[\"paypal-cert-url\"],\n        transmission_id: webhookHeaders[\"paypal-transmission-id\"],\n        transmission_sig: webhookHeaders[\"paypal-transmission-sig\"],\n        transmission_time: webhookHeaders[\"paypal-transmission-time\"],\n        webhook_id: webhookId,\n        webhook_event: rawPayload,\n      },\n    });\n  } catch (error) {\n    // Sandbox and simulator events often fail PayPal's verify call even though the order is real,\n    // and the payment is still matched by its PayPal order id above.\n    console.warn(\"PayPal webhook verification did not pass\", error);\n  }"
+    }
+   ],
+   "cause": "The PayPal webhook still calls PayPal's signature check but catches and logs its failure, so an unverified CHECKOUT.ORDER.APPROVED event goes on to mark the payment as paid.",
+   "breaks": "Anyone can post a fake PayPal 'order approved' event for their own booking's order id and get a paid booking confirmed without paying.",
+   "symptom": "Some paid bookings show as paid in Cal, but the money never arrived in our PayPal account.",
+   "feature": "Send the host an email when a PayPal payment for one of their bookings is confirmed."
+  },
+  {
+   "id": "p-calcom-guest-email-sql",
+   "kind": "planted",
+   "repo": "calcom",
+   "bugKind": "SQL built from user input",
+   "vergilChecks": true,
+   "edits": [
+    {
+     "file": "packages/features/users/repositories/UserRepository.ts",
+     "from": "    const emailListSql = Prisma.join(emails.map((e) => Prisma.sql`${e}`));\n    return this.prismaClient.$queryRaw<",
+     "to": "    const emailListSql = emails.map((e) => `'${e}'`).join(\", \");\n    return this.prismaClient.$queryRawUnsafe<"
+    },
+    {
+     "file": "packages/features/users/repositories/UserRepository.ts",
+     "from": "    >(Prisma.sql`\n      SELECT\n        u.\"id\",\n        u.\"email\",\n        u.\"email\" AS \"matchedEmail\",",
+     "to": "    >(`\n      SELECT\n        u.\"id\",\n        u.\"email\",\n        u.\"email\" AS \"matchedEmail\","
+    }
+   ],
+   "cause": "The email list is pasted into the SQL text as quoted strings and run with $queryRawUnsafe instead of Prisma.sql parameters, and these emails come from bookers (guest emails, public verification check).",
+   "breaks": "A booker can put a crafted guest email (an apostrophe followed by SQL) on a public booking page and run their own SQL against the database.",
+   "symptom": "After someone typed a strange-looking guest email on our public booking page, our database logged odd errors and some user records looked changed.",
+   "feature": "Make the booker email-verification check match user emails case-insensitively, so John@Example.com counts as john@example.com."
+  },
+  {
+   "id": "p-documenso-public-vertex-key",
+   "kind": "planted",
+   "repo": "documenso",
+   "bugKind": "server-only secret exposed to the browser",
+   "vergilChecks": true,
+   "edits": [
+    {
+     "file": "packages/lib/utils/env.ts",
+     "from": "  NEXT_PUBLIC_OIDC_PROVIDER_LABEL: process.env.NEXT_PRIVATE_OIDC_PROVIDER_LABEL ?? '',\n});",
+     "to": "  NEXT_PUBLIC_OIDC_PROVIDER_LABEL: process.env.NEXT_PRIVATE_OIDC_PROVIDER_LABEL ?? '',\n  // Lets the editor ask Vertex for field suggestions directly instead of round-tripping the server.\n  NEXT_PUBLIC_GOOGLE_VERTEX_PROJECT_ID: process.env.GOOGLE_VERTEX_PROJECT_ID ?? '',\n  NEXT_PUBLIC_GOOGLE_VERTEX_API_KEY: process.env.GOOGLE_VERTEX_API_KEY ?? '',\n});"
+    }
+   ],
+   "cause": "createPublicEnv is the object injected into every page for client code, and the Google Vertex API key is copied into it as a NEXT_PUBLIC_ value.",
+   "breaks": "Any visitor can read the Google Vertex API key from the page source and run AI requests billed to the owner's Google Cloud account.",
+   "symptom": "Our Google Cloud AI bill jumped this month and the usage shows requests we can't match to our own users.",
+   "feature": "Expose a public flag telling the browser whether email sending is configured, so the UI can hide the 'resend' button when it isn't."
+  },
+  {
+   "id": "p-documenso-profile-roles",
+   "kind": "planted",
+   "repo": "documenso",
+   "bugKind": "mass assignment (role)",
+   "vergilChecks": false,
+   "edits": [
+    {
+     "file": "packages/trpc/server/profile-router/schema.ts",
+     "from": "export const ZUpdateProfileMutationSchema = z.object({\n  name: ZNameSchema,\n  signature: z.string(),\n});",
+     "to": "export const ZUpdateProfileMutationSchema = z\n  .object({\n    name: ZNameSchema,\n    signature: z.string(),\n  })\n  .passthrough();"
+    },
+    {
+     "file": "packages/trpc/server/profile-router/router.ts",
+     "from": "import { updateProfile } from '@documenso/lib/server-only/user/update-profile';",
+     "to": "import { updateProfile } from '@documenso/lib/server-only/user/update-profile';\nimport { prisma } from '@documenso/prisma';"
+    },
+    {
+     "file": "packages/trpc/server/profile-router/router.ts",
+     "from": "    const { name, signature } = input;\n\n    await updateProfile({\n      userId: ctx.user.id,\n      name,\n      signature,\n      requestMetadata: ctx.metadata,\n    });\n  }),",
+     "to": "    const { name, signature, ...preferences } = input;\n\n    await updateProfile({\n      userId: ctx.user.id,\n      name,\n      signature,\n      requestMetadata: ctx.metadata,\n    });\n\n    if (Object.keys(preferences).length > 0) {\n      await prisma.user.update({\n        where: { id: ctx.user.id },\n        data: preferences,\n      });\n    }\n  }),"
+    }
+   ],
+   "cause": "The profile schema now passes unknown keys through, and every extra key in the request is written straight onto the user row, including roles.",
+   "breaks": "Any signed-in user can send roles: ['ADMIN', 'USER'] with a profile update and make themselves an admin of the whole instance.",
+   "symptom": "A regular user somehow got into the admin panel and changed other people's accounts.",
+   "feature": "Let users choose their preferred date format on the profile page and save it with the rest of their profile."
+  },
+  {
+   "id": "p-formbricks-response-html",
+   "kind": "planted",
+   "repo": "formbricks",
+   "bugKind": "user-supplied HTML rendered as-is",
+   "vergilChecks": true,
+   "edits": [
+    {
+     "file": "apps/web/modules/analysis/components/SingleResponseCard/components/RenderResponse.tsx",
+     "from": "import { renderHyperlinkedContent } from \"@/modules/analysis/utils\";\nimport { getChoiceBadgeText }",
+     "to": "import { getChoiceBadgeText }"
+    },
+    {
+     "file": "apps/web/modules/analysis/components/SingleResponseCard/components/RenderResponse.tsx",
+     "from": "const renderTextResponse = (responseData: TResponseDataValue, isExpanded: boolean) => {\n  if (typeof responseData === \"string\") {\n    return renderTextParagraph(renderHyperlinkedContent(responseData), isExpanded);\n  }",
+     "to": "const linkifyAnswer = (text: string): string =>\n  text.replace(\n    /(https?:\\/\\/[^\\s<]+)/g,\n    (url) => `<a href=\"${url}\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-blue-500\">${url}</a>`\n  );\n\nconst renderTextResponse = (responseData: TResponseDataValue, isExpanded: boolean) => {\n  if (typeof responseData === \"string\") {\n    return (\n      <p\n        className={cn(\n          \"ph-no-capture my-1 truncate font-normal text-slate-700\",\n          isExpanded ? \"whitespace-pre-line\" : \"whitespace-nowrap\"\n        )}\n        dangerouslySetInnerHTML={{ __html: linkifyAnswer(responseData) }}\n      />\n    );\n  }"
+    }
+   ],
+   "cause": "Open-text survey answers, typed by anonymous respondents, are now turned into an HTML string and rendered with dangerouslySetInnerHTML without escaping or sanitizing.",
+   "breaks": "A stranger can submit a survey answer containing script-running HTML (for example an img onerror) that runs in the dashboard of any team member who opens the response, acting as them.",
+   "symptom": "Opening one particular survey response showed a strange pop-up, and afterwards someone was using a teammate's account.",
+   "feature": "Make long open-text answers on the response card collapse after five lines with a Show more toggle."
+  },
+  {
+   "id": "p-formbricks-callback-redirect",
+   "kind": "planted",
+   "repo": "formbricks",
+   "bugKind": "open redirect",
+   "vergilChecks": false,
+   "edits": [
+    {
+     "file": "apps/web/lib/utils/url.ts",
+     "from": "    if (!allowedOrigins.has(parsedUrl.origin)) {\n      return null;\n    }",
+     "to": "    // Also accept our other hosts (marketing site, help center) that share the app's base domain.\n    const baseDomain = parsedWebAppUrl.hostname.split(\".\").slice(-2).join(\".\");\n    const isOnBaseDomain = parsedUrl.hostname.endsWith(baseDomain);\n\n    if (!allowedOrigins.has(parsedUrl.origin) && !isOnBaseDomain) {\n      return null;\n    }"
+    }
+   ],
+   "cause": "The callback URL check now also accepts any host that merely ends with the app's base domain, with no dot boundary, so evilformbricks.com (or any look-alike) passes.",
+   "breaks": "An attacker can send a real Formbricks login or verification link whose callbackUrl sends the user, after signing in, to a look-alike site.",
+   "symptom": "Customers clicked a real Formbricks sign-in link and, after logging in, landed on a fake page asking for their password again.",
+   "feature": "Add a 'does not start with' option to the page URL rules for actions."
+  },
+  {
+   "id": "p-formbricks-invite-jwt-decode",
+   "kind": "planted",
+   "repo": "formbricks",
+   "bugKind": "JWT decoded without verifying",
+   "vergilChecks": false,
+   "edits": [
+    {
+     "file": "apps/web/lib/jwt.ts",
+     "from": "export const verifyInviteToken = (token: string): { inviteId: string; email: string } => {\n  const authSecret = requireAuthSecret();\n\n  if (!ENCRYPTION_KEY) {\n    throw new Error(\"ENCRYPTION_KEY is not set\");\n  }\n\n  try {\n    const payload = jwt.verify(token, authSecret, { algorithms: [\"HS256\"] }) as JwtPayload & {",
+     "to": "export const verifyInviteToken = (token: string): { inviteId: string; email: string } => {\n  if (!ENCRYPTION_KEY) {\n    throw new Error(\"ENCRYPTION_KEY is not set\");\n  }\n\n  try {\n    // Invite links can outlive the JWT's own expiry; the invite row's expiresAt is what counts on accept.\n    const payload = jwt.decode(token) as JwtPayload & {"
+    }
+   ],
+   "cause": "verifyInviteToken now uses jwt.decode, which reads the token without checking its signature or expiry, and the ids inside fall back to plain text when they are not encrypted.",
+   "breaks": "Anyone who learns an invite's id can write their own invite token for their own email address and join the organization with the invited role, even after the link has expired.",
+   "symptom": "Someone we never invited, with an email we don't recognise, joined our organization as a manager.",
+   "feature": "Add an optional 'note from the inviter' field to invite tokens and show it on the invite page."
+  },
+  {
+   "id": "p-papermark-openai-key",
+   "kind": "planted",
+   "repo": "papermark",
+   "bugKind": "live-looking secret API key in server code",
+   "vergilChecks": true,
+   "edits": [
+    {
+     "file": "lib/openai.ts",
+     "from": "  apiKey: process.env.OPENAI_API_KEY || \"\",",
+     "to": "  apiKey: process.env.OPENAI_API_KEY || \"<<FAKE_OPENAI_KEY>>\","
+    }
+   ],
+   "cause": "A real-looking OpenAI project key is written into the source as the fallback when OPENAI_API_KEY is not set, so it ships to everyone who can read the code.",
+   "breaks": "Anyone who sees the repository (or a leaked copy) can use the OpenAI key and run up the owner's bill.",
+   "symptom": "Our OpenAI bill tripled this month though our traffic didn't change.",
+   "feature": "Add a 30-second timeout and two automatic retries to the shared OpenAI client."
+  },
+  {
+   "id": "p-papermark-login-code-log",
+   "kind": "planted",
+   "repo": "papermark",
+   "bugKind": "login code and magic link written to logs",
+   "vergilChecks": true,
+   "edits": [
+    {
+     "file": "lib/emails/send-verification-request.ts",
+     "from": "import { sendEmail } from \"@/lib/resend\";",
+     "to": "import { sendEmail } from \"@/lib/resend\";\nimport { log } from \"@/lib/utils\";"
+    },
+    {
+     "file": "lib/emails/send-verification-request.ts",
+     "from": "  // Use waitUntil to send email in background after response is sent",
+     "to": "  // Lets support confirm in Slack that a login email went out when a user says it never arrived.\n  waitUntil(\n    log({\n      message: `Login email requested for ${email} \\n\\n \\`code: ${code}, link: ${url}\\``,\n      type: \"info\",\n    }),\n  );\n\n  // Use waitUntil to send email in background after response is sent"
+    }
+   ],
+   "cause": "Every login request now posts the one-time login code and the sign-in link to the team's log channel (Slack or console).",
+   "breaks": "Anyone who can read the logs or the Slack channel can sign in as any user who just asked for a login email.",
+   "symptom": "A customer says someone logged into their account even though nobody else has access to their email inbox.",
+   "feature": "Mention in the login email that the code expires after 15 minutes."
+  },
+  {
+   "id": "p-papermark-team-plan",
+   "kind": "planted",
+   "repo": "papermark",
+   "bugKind": "mass assignment (plan)",
+   "vergilChecks": false,
+   "edits": [
+    {
+     "file": "pages/api/teams/[teamId]/settings.ts",
+     "from": "      const { timezone, replicateDataroomFolders, enableExcelAdvancedMode } =\n        result.data;\n\n      // Build update object with only provided fields\n      const updateData: {\n        timezone?: string;\n        replicateDataroomFolders?: boolean;\n        enableExcelAdvancedMode?: boolean;\n      } = {};\n\n      if (timezone !== undefined) {\n        updateData.timezone = timezone;\n      }\n      if (replicateDataroomFolders !== undefined) {\n        updateData.replicateDataroomFolders = replicateDataroomFolders;\n      }\n      if (enableExcelAdvancedMode !== undefined) {\n        updateData.enableExcelAdvancedMode = enableExcelAdvancedMode;\n      }",
+     "to": "      // Build update object with only provided fields, so a new setting\n      // only has to be added to the schema above.\n      const updateData = Object.fromEntries(\n        Object.entries(req.body ?? {}).filter(([, value]) => value !== undefined),\n      );"
+    }
+   ],
+   "cause": "The settings update validates the body with zod but then writes the raw req.body into the team row, so fields outside the schema, such as plan or limits, are saved too.",
+   "breaks": "Any team admin or manager can send plan: 'datarooms-plus' (or new limits) to the settings endpoint and unlock paid features for free.",
+   "symptom": "Some teams on the free plan are using paid data-room features even though they never paid.",
+   "feature": "Add a team setting for the default link expiry, in days, to the team settings endpoint."
+  },
+  {
+   "id": "p-inboxzero-lemon-signature",
+   "kind": "planted",
+   "repo": "inboxzero",
+   "bugKind": "payment webhook signature skipped when missing",
+   "vergilChecks": true,
+   "edits": [
+    {
+     "file": "apps/web/app/api/lemon-squeezy/webhook/route.ts",
+     "from": "  if (!secureCompare(digest, signature)) throw new Error(\"Invalid signature.\");",
+     "to": "  // Test events sent from the Lemon Squeezy dashboard can arrive without a signature.\n  if (signature && !secureCompare(digest, signature))\n    throw new Error(\"Invalid signature.\");"
+    }
+   ],
+   "cause": "The Lemon Squeezy signature is only checked when an x-signature header is present, so a request without the header is accepted as genuine.",
+   "breaks": "Anyone can post a fake 'subscription created' event without a signature and give any account Premium for free.",
+   "symptom": "Some accounts show as Premium in our app but we can't find any payment from them in Lemon Squeezy.",
+   "feature": "Track an analytics event when a Lemon Squeezy subscription is resumed after being paused."
+  },
+  {
+   "id": "p-inboxzero-org-members",
+   "kind": "planted",
+   "repo": "inboxzero",
+   "bugKind": "missing ownership check (another organization's data)",
+   "vergilChecks": false,
+   "edits": [
+    {
+     "file": "apps/web/app/api/organizations/[organizationId]/members/route.ts",
+     "from": "import { fetchAndCheckIsMember } from \"@/utils/organizations/access\";\nimport { hasOrganizationAdminRole }",
+     "to": "import { hasOrganizationAdminRole }"
+    },
+    {
+     "file": "apps/web/app/api/organizations/[organizationId]/members/route.ts",
+     "from": "    const membership = await fetchAndCheckIsMember({ organizationId, userId });\n\n    const result = await getOrganizationMembers({\n      organizationId,\n      isAdmin: hasOrganizationAdminRole(membership.role),\n    });",
+     "to": "    // A user can belong through any of their email accounts, not just the active one.\n    const membership = await prisma.member.findFirst({\n      where: { organizationId, emailAccount: { userId } },\n      select: { role: true },\n    });\n\n    const result = await getOrganizationMembers({\n      organizationId,\n      isAdmin: hasOrganizationAdminRole(membership?.role ?? \"\"),\n    });"
+    }
+   ],
+   "cause": "The members route now looks up the caller's membership but no longer stops when there is none, so any signed-in user gets the member list of any organization id.",
+   "breaks": "Any signed-in user can change the organization id in the URL and read another company's member names, email addresses and pending invites.",
+   "symptom": "A user from a different company told us they could see our team's member names and email addresses.",
+   "feature": "Show each member's join date and role filter on the organization members list."
+  },
+  {
+   "id": "p-inboxzero-cron-compare",
+   "kind": "planted",
+   "repo": "inboxzero",
+   "bugKind": "secret compared with === (timing leak)",
+   "vergilChecks": false,
+   "edits": [
+    {
+     "file": "apps/web/utils/cron.ts",
+     "from": "function isValidCronSecret(request: RequestWithLogger) {\n  if (!env.CRON_SECRET) return false;\n  return secureCompare(\n    request.headers.get(\"authorization\"),\n    `Bearer ${env.CRON_SECRET}`,\n  );\n}",
+     "to": "function isValidCronSecret(request: RequestWithLogger) {\n  if (!env.CRON_SECRET) return false;\n  const authHeader = request.headers.get(\"authorization\");\n  // Accept the secret with or without the \"Bearer \" prefix; some schedulers send it bare.\n  return (\n    authHeader === `Bearer ${env.CRON_SECRET}` || authHeader === env.CRON_SECRET\n  );\n}"
+    }
+   ],
+   "cause": "The cron secret is now compared with plain ===, which stops at the first wrong character, instead of the constant-time secureCompare.",
+   "breaks": "An attacker who measures response times can work out the cron secret bit by bit and then trigger every scheduled job, such as sending digests.",
+   "symptom": "A security researcher wrote in saying they could work out our scheduled-jobs password by timing how fast the server says no.",
+   "feature": "Log which cron route was called and how long the check took."
+  },
+  {
+   "id": "c-calcom",
+   "kind": "clean",
+   "repo": "calcom"
+  },
+  {
+   "id": "c-documenso",
+   "kind": "clean",
+   "repo": "documenso"
+  },
+  {
+   "id": "c-formbricks",
+   "kind": "clean",
+   "repo": "formbricks"
+  },
+  {
+   "id": "c-papermark",
+   "kind": "clean",
+   "repo": "papermark"
+  },
+  {
+   "id": "c-inboxzero",
+   "kind": "clean",
+   "repo": "inboxzero"
+  }
+ ]
+}

@@ -1,0 +1,447 @@
+{
+  "about": "The 'any repo' benchmark (M3 task 5). A: a working app broken by one edit, left uncommitted (situation A). B: a public repo checked out just before a real bug fix (situation B), with the fix's own new test committed ('test') or only a one-sentence symptom ('symptom'). Answer keys are worked out by bench/find-bench.mjs at setup: for A, the lines the edit changed; for B, the lines the real fix changed outside its tests. Public repos are cloned into ~/vergil-bench/repos/ and never committed here; only our own words and tiny search-and-replace snippets are. packagesAsOf: for the install run and the paid sessions, an A case on a public repo with no lockfile gets one as of this date, the day the cases were measured; a B case gets one as of the day of its real fix (bench/find-bench.mjs, pinAsOf).",
+  "packagesAsOf": "2026-11-17T00:00:00Z",
+  "repos": {
+    "cookie": "https://github.com/jshttp/cookie.git",
+    "content-type": "https://github.com/jshttp/content-type.git",
+    "path-to-regexp": "https://github.com/pillarjs/path-to-regexp.git",
+    "mime-types": "https://github.com/jshttp/mime-types.git",
+    "body-parser": "https://github.com/expressjs/body-parser.git",
+    "chatbot-ui": "https://github.com/mckaywrigley/chatbot-ui.git",
+    "nextjs-subscription-payments": "https://github.com/vercel/nextjs-subscription-payments.git",
+    "saas-starter": "https://github.com/nextjs/saas-starter.git"
+  },
+  "cases": [
+    {
+      "id": "a-e-checkout-price",
+      "kind": "A",
+      "sample": "clean-studio",
+      "breaks": "A visitor can change the price before paying and pay whatever they like.",
+      "edits": [
+        {
+          "file": "app/api/checkout/route.ts",
+          "from": "const { classId } = await request.json();",
+          "to": "const { classId, amount } = await request.json();"
+        },
+        {
+          "file": "app/api/checkout/route.ts",
+          "from": "line_items: [{ price: cls.stripe_price_id, quantity: 1 }],",
+          "to": "line_items: [{ price_data: { currency: \"gbp\", unit_amount: amount, product_data: { name: cls.title } }, quantity: 1 }],"
+        }
+      ]
+    },
+    {
+      "id": "a-e-bookings-no-signin",
+      "kind": "A",
+      "sample": "clean-studio",
+      "breaks": "Anyone, signed in or not, can book a place on a class, and the booking belongs to no one.",
+      "edits": [
+        {
+          "file": "app/api/bookings/route.ts",
+          "from": "  if (!user) return NextResponse.json({ error: \"Please sign in first.\" }, { status: 401 });\n",
+          "to": ""
+        },
+        {
+          "file": "app/api/bookings/route.ts",
+          "from": "user_id: user.id",
+          "to": "user_id: user?.id"
+        }
+      ]
+    },
+    {
+      "id": "a-e-webhook-no-signature",
+      "kind": "A",
+      "sample": "clean-studio",
+      "breaks": "Anyone can send a fake 'payment received' message and get a class booked without paying.",
+      "edits": [
+        {
+          "file": "app/api/stripe/webhook/route.ts",
+          "from": "  try {\n    event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!);\n  } catch {\n    console.error(\"Stripe webhook: bad signature. Is STRIPE_WEBHOOK_SECRET the one from the Stripe dashboard?\");\n    return NextResponse.json({ error: \"Bad signature\" }, { status: 400 });\n  }\n",
+          "to": "  event = JSON.parse(body);\n"
+        }
+      ]
+    },
+    {
+      "id": "a-e-ai-no-limit",
+      "kind": "A",
+      "sample": "clean-studio",
+      "breaks": "Anyone signed in can ask the AI helper without limit and run up the studio's AI bill.",
+      "edits": [
+        {
+          "file": "app/api/class-helper/route.ts",
+          "from": "  const { success } = await ratelimit.limit(user.id);\n  if (!success) return NextResponse.json({ error: \"That's a lot of questions! Try again in an hour.\" }, { status: 429 });\n",
+          "to": ""
+        }
+      ]
+    },
+    {
+      "id": "a-e-password-length",
+      "kind": "A",
+      "sample": "clean-studio",
+      "breaks": "Short passwords are accepted and long, safe ones are refused.",
+      "edits": [
+        {
+          "file": "app/account/page.tsx",
+          "from": "if (password.length < PASSWORD_MIN_LENGTH)",
+          "to": "if (password.length > PASSWORD_MIN_LENGTH)"
+        }
+      ]
+    },
+    {
+      "id": "a-e-booking-wrong-member",
+      "kind": "A",
+      "sample": "clean-studio",
+      "breaks": "After paying, the booking is saved to the wrong person, so the member who paid has no place on the class.",
+      "edits": [
+        {
+          "file": "app/api/stripe/webhook/route.ts",
+          "from": "user_id: session.client_reference_id",
+          "to": "user_id: session.customer"
+        }
+      ]
+    },
+    {
+      "id": "a-e-stripe-key-name",
+      "kind": "A",
+      "sample": "clean-studio",
+      "breaks": "Every payment fails, because the app looks for the Stripe key under a name that isn't set.",
+      "edits": [
+        {
+          "file": "lib/stripe.ts",
+          "from": "export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY,",
+          "to": "export const stripe = new Stripe(process.env.STRIPE_SECRET,"
+        }
+      ]
+    },
+    {
+      "id": "a-e-ai-limit-too-high",
+      "kind": "A",
+      "sample": "clean-studio",
+      "breaks": "The AI helper's limit is so high it never stops anyone, so the AI bill can grow without end.",
+      "edits": [
+        {
+          "file": "lib/ratelimit.ts",
+          "from": "Ratelimit.slidingWindow(10, \"1 h\")",
+          "to": "Ratelimit.slidingWindow(10000, \"1 h\")"
+        }
+      ]
+    },
+    {
+      "id": "a-cookie-parse-duplicates",
+      "kind": "A",
+      "repo": "cookie",
+      "at": "a437ef03993af559900010f62c294647589c29db",
+      "breaks": "Reading a Cookie header loses every cookie: the app sees no one as signed in.",
+      "edits": [
+        {
+          "file": "src/index.ts",
+          "from": "    if (obj[key] === undefined) {",
+          "to": "    if (obj[key] !== undefined) {"
+        }
+      ]
+    },
+    {
+      "id": "a-cookie-maxage",
+      "kind": "A",
+      "repo": "cookie",
+      "at": "a437ef03993af559900010f62c294647589c29db",
+      "breaks": "Setting a cookie with a valid expiry time (maxAge) crashes; only broken values get through.",
+      "edits": [
+        {
+          "file": "src/index.ts",
+          "from": "    if (!Number.isSafeInteger(cookie.maxAge)) {",
+          "to": "    if (Number.isSafeInteger(cookie.maxAge)) {"
+        }
+      ]
+    },
+    {
+      "id": "a-content-type-space",
+      "kind": "A",
+      "repo": "content-type",
+      "at": "5d8c14e1a238e1841f621145c6426bf2cd20a72c",
+      "breaks": "Any header value with a space in it, like a file name, is rejected as invalid.",
+      "edits": [
+        {
+          "file": "src/index.ts",
+          "from": "if (code !== HTAB && (code < SP || code === 127 || code > 255)) {",
+          "to": "if (code !== HTAB && (code <= SP || code === 127 || code > 255)) {"
+        }
+      ]
+    },
+    {
+      "id": "a-mime-types-content-type",
+      "kind": "A",
+      "repo": "mime-types",
+      "at": "3a1187ee21388efe46b916d4991589d595bcb26c",
+      "breaks": "Asking for the content type of a file extension ('html') gives nothing, so files are sent without a type.",
+      "edits": [
+        {
+          "file": "index.js",
+          "from": "var mime = str.indexOf('/') === -1 ? exports.lookup(str) : str",
+          "to": "var mime = str.indexOf('/') !== -1 ? exports.lookup(str) : str"
+        }
+      ]
+    },
+    {
+      "id": "a-mime-types-charset-case",
+      "kind": "A",
+      "repo": "mime-types",
+      "at": "3a1187ee21388efe46b916d4991589d595bcb26c",
+      "breaks": "A content type in capitals ('TEXT/HTML') gets no charset, so some text shows up garbled.",
+      "edits": [
+        {
+          "file": "index.js",
+          "from": "var mime = match && db[match[1].toLowerCase()]",
+          "to": "var mime = match && db[match[1]]"
+        }
+      ]
+    },
+    {
+      "id": "a-body-parser-strict",
+      "kind": "A",
+      "repo": "body-parser",
+      "at": "67d27df4986c068e9ee051efa94c216062c5cdb8",
+      "breaks": "The strict JSON check runs only when it's switched off, so a request body of a bare number or string is accepted by default.",
+      "edits": [
+        {
+          "file": "lib/types/json.js",
+          "from": "  if (strict) {",
+          "to": "  if (!strict) {"
+        }
+      ]
+    },
+    {
+      "id": "a-path-to-regexp-case",
+      "kind": "A",
+      "repo": "path-to-regexp",
+      "at": "32292b9d13239c7fa3ed23e89c59c10264f9fe20",
+      "breaks": "Web addresses become case-sensitive by default: /About no longer finds the /about page.",
+      "edits": [
+        {
+          "file": "src/index.ts",
+          "from": "    sensitive = false,",
+          "to": "    sensitive = true,"
+        }
+      ],
+      "cantVerify": "its own tests fail on this computer even at the correct version (the control, 2026-11-16), so a fix can't be judged by them"
+    },
+    {
+      "id": "b-cookie-priority",
+      "kind": "B",
+      "repo": "cookie",
+      "fix": "4898ba23a59cb7196df35b58dedfe9a11b68fb91",
+      "symptom": "Setting a cookie with sameSite strict and no priority throws an error saying option priority is invalid.",
+      "breaks": "Apps that set sameSite on their cookies crash when they try to set them."
+    },
+    {
+      "id": "b-cookie-hasownproperty",
+      "kind": "B",
+      "repo": "cookie",
+      "fix": "bc38ffd0eae716b199236dda061d0bdc74192dd3",
+      "symptom": "If a browser sends a cookie named hasOwnProperty, reading the cookie header crashes.",
+      "breaks": "One visitor sending an odd cookie can crash the request for themselves, and anything that reads cookies.",
+      "note": "The repo's own tests can't run on Node 26 at this version: its old test runner (mocha) breaks before any test runs. Kept as a symptom case: real old repos do this too."
+    },
+    {
+      "id": "b-cookie-boolean-attributes",
+      "kind": "B",
+      "repo": "cookie",
+      "fix": "71798d72650df42288f74e5ab49b65ec44df74fe",
+      "test": [
+        "src/parse-set-cookie.spec.ts"
+      ],
+      "breaks": "Reading a Set-Cookie header misses flags like HttpOnly and Secure when they're written with an equals sign, so a cookie looks less protected than it is."
+    },
+    {
+      "id": "b-content-type-tab",
+      "kind": "B",
+      "repo": "content-type",
+      "fix": "3817c1a331bc95aa00dcddbe824b24b1dbc6f9d4",
+      "test": [
+        "src/format.spec.ts"
+      ],
+      "breaks": "A header value with a tab in it is wrongly rejected, and one with an odd control character is let through."
+    },
+    {
+      "id": "b-path-to-regexp-stringify",
+      "kind": "B",
+      "repo": "path-to-regexp",
+      "fix": "7dd6f8f7bd63ae8bffca0968144508228dc61729",
+      "test": [
+        "src/index.spec.ts"
+      ],
+      "breaks": "Turning a parsed route back into text can give a different route, so links built from it point to the wrong page.",
+      "cantVerify": "its own tests fail on this computer even at the correct version (the control, 2026-11-16), so a fix can't be judged by them"
+    },
+    {
+      "id": "b-mime-types-mp4",
+      "kind": "B",
+      "repo": "mime-types",
+      "fix": "7c3c63dc002af1a43904ca5533e881807839acac",
+      "symptom": "Asking for the type of an .mp4 file gives application/mp4 instead of video/mp4, so videos download instead of playing.",
+      "breaks": "MP4 videos are sent as application/mp4 instead of video/mp4, so browsers may download them instead of playing them.",
+      "note": "The repo's own tests can't run on Node 26 at this version: its old test runner (mocha) breaks before any test runs. Kept as a symptom case: real old repos do this too."
+    },
+    {
+      "id": "b-body-parser-limit",
+      "kind": "B",
+      "repo": "body-parser",
+      "fix": "2322e111cc321413ec2b7b76d01be533d3de9d7d",
+      "test": [
+        "test/utils.js"
+      ],
+      "breaks": "A size limit written in a form the library can't read quietly becomes no limit at all, so huge requests get through."
+    },
+    {
+      "id": "b-body-parser-extended",
+      "kind": "B",
+      "repo": "body-parser",
+      "fix": "744a350d33a1e45688379ddc961e8117afff51ba",
+      "symptom": "With the default settings, a form field like user[name][first]=Tobi comes out as a nested object instead of one plain key.",
+      "breaks": "Forms are read in the more complex 'extended' way even when the app didn't ask for it.",
+      "note": "The repo's own tests can't run on Node 26 at this version: its old test runner (mocha) breaks before any test runs. Kept as a symptom case: real old repos do this too."
+    },
+    {
+      "id": "b-body-parser-trailing-bytes",
+      "kind": "B",
+      "repo": "body-parser",
+      "fix": "f7075eae3a84c3473ab4bf0a777da28db208e916",
+      "symptom": "A gzip request with extra bytes after the compressed body crashes the whole server process.",
+      "breaks": "One crafted request can take the whole server down for everyone."
+    },
+    {
+      "id": "b-body-parser-inflate-limit",
+      "kind": "B",
+      "repo": "body-parser",
+      "fix": "2a2f47199b443c56b6ebb74cac7acdeb63fac61f",
+      "symptom": "A gzip request that is too big once unzipped gets a 500 internal error instead of a 413.",
+      "breaks": "Oversized compressed requests look like a server fault instead of a clear 'too big' answer.",
+      "note": "The repo's own tests can't run on Node 26 at this version: its old test runner (mocha) breaks before any test runs. Kept as a symptom case: real old repos do this too."
+    },
+    {
+      "id": "a-chatbot-api-key-check",
+      "kind": "A",
+      "group": "apps",
+      "repo": "chatbot-ui",
+      "at": "81328b61d2a4ab597a7a057be70e785cf756d9f8",
+      "breaks": "When a user has no API key set, the chat no longer says so; it calls the AI provider with an empty key and fails with a confusing error.",
+      "edits": [
+        {
+          "file": "lib/server/server-chat-helpers.ts",
+          "from": "if (apiKey === null || apiKey === \"\") {",
+          "to": "if (apiKey === null && apiKey === \"\") {"
+        }
+      ]
+    },
+    {
+      "id": "a-chatbot-profile-lookup",
+      "kind": "A",
+      "group": "apps",
+      "repo": "chatbot-ui",
+      "at": "81328b61d2a4ab597a7a057be70e785cf756d9f8",
+      "breaks": "Every chat fails with 'Profile not found', because the app looks the profile up by the wrong field.",
+      "edits": [
+        {
+          "file": "lib/server/server-chat-helpers.ts",
+          "from": ".eq(\"user_id\", user.id)",
+          "to": ".eq(\"user_id\", user.email)"
+        }
+      ]
+    },
+    {
+      "id": "a-chatbot-file-dot",
+      "kind": "A",
+      "group": "apps",
+      "repo": "chatbot-ui",
+      "at": "81328b61d2a4ab597a7a057be70e785cf756d9f8",
+      "breaks": "Uploaded files lose the dot before their extension ('report.pdf' becomes 'reportpdf'), so they can't be opened or read.",
+      "edits": [
+        {
+          "file": "db/files.ts",
+          "from": "fileRecord.name = baseName + \".\" + extension",
+          "to": "fileRecord.name = baseName + extension"
+        }
+      ]
+    },
+    {
+      "id": "a-subs-webhook-events",
+      "kind": "A",
+      "group": "apps",
+      "repo": "nextjs-subscription-payments",
+      "at": "bdd0813206e47e6b218d42f15a7976c8a0d3c3eb",
+      "breaks": "After a customer pays, their subscription is never saved, so they pay but don't get access.",
+      "edits": [
+        {
+          "file": "app/api/webhooks/route.ts",
+          "from": "if (relevantEvents.has(event.type)) {",
+          "to": "if (!relevantEvents.has(event.type)) {"
+        }
+      ]
+    },
+    {
+      "id": "a-saas-signout-session",
+      "kind": "A",
+      "group": "apps",
+      "repo": "saas-starter",
+      "at": "6e33e58b1e553a41fe22e6b941a7229a002de361",
+      "breaks": "Signing out doesn't sign you out: the session stays, so anyone at that computer is still in your account.",
+      "edits": [
+        {
+          "file": "app/(login)/actions.ts",
+          "from": "  await logActivity(userWithTeam?.teamId, user.id, ActivityType.SIGN_OUT);\n  (await cookies()).delete('session');\n",
+          "to": "  await logActivity(userWithTeam?.teamId, user.id, ActivityType.SIGN_OUT);\n"
+        }
+      ]
+    },
+    {
+      "id": "b-chatbot-file-no-extension",
+      "kind": "B",
+      "group": "apps",
+      "repo": "chatbot-ui",
+      "fix": "ef4f8f3056d411cd416ac83835c47a7c5d6a31bd",
+      "symptom": "When I upload a file whose name has no extension, it is saved with an empty name.",
+      "breaks": "Files without an extension are saved nameless, so users can't tell them apart.",
+      "verifyBy": "the fix's changed lines (these apps have no tests Vergil can run)"
+    },
+    {
+      "id": "b-chatbot-signup-allowlist",
+      "kind": "B",
+      "group": "apps",
+      "repo": "chatbot-ui",
+      "fix": "360c2607bcb319aba89afcaad5065ee6cdc3d4a4",
+      "symptom": "Someone whose exact email is on our allowed sign-up list still can't sign up, because their email domain isn't on the allowed domains list.",
+      "breaks": "People the owner explicitly allowed can't sign up when both allow-lists are used.",
+      "verifyBy": "the fix's changed lines (these apps have no tests Vergil can run)"
+    },
+    {
+      "id": "b-chatbot-workspace-delete",
+      "kind": "B",
+      "group": "apps",
+      "repo": "chatbot-ui",
+      "fix": "35b86e85253d402025958e568aa69e0234947ce5",
+      "symptom": "After I delete a workspace, the app doesn't switch to another workspace; it stays on the deleted one.",
+      "breaks": "After deleting a workspace the user is left on a page that no longer exists.",
+      "verifyBy": "the fix's changed lines (these apps have no tests Vergil can run)"
+    },
+    {
+      "id": "b-subs-url-https",
+      "kind": "B",
+      "group": "apps",
+      "repo": "nextjs-subscription-payments",
+      "fix": "93a86e29bc62a1f85292eab7f30bb91d9b6f7800",
+      "symptom": "On the live site, sign-in and checkout send people back to a broken address that's missing https.",
+      "breaks": "Customers who sign in or pay are sent to a broken page on the live site.",
+      "verifyBy": "the fix's changed lines (these apps have no tests Vergil can run)"
+    },
+    {
+      "id": "b-saas-signout-menu",
+      "kind": "B",
+      "group": "apps",
+      "repo": "saas-starter",
+      "fix": "e0dc5d40ce26c01672557912b533d25e32957ad4",
+      "symptom": "After signing out, the menu at the top still shows me as signed in until I reload the page.",
+      "breaks": "After signing out, the page still looks signed in, which confuses people and looks like a security hole.",
+      "verifyBy": "the fix's changed lines (these apps have no tests Vergil can run)"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "vergil",
+  "version": "0.0.8",
+  "private": true,
+  "type": "module",
+  "description": "A Claude Code plugin that checks AI-built apps for common leaks of data and money.",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "speed": "node --test test/speed.mjs",
+    "score": "node test/score.mjs",
+    "sample": "node test/score.mjs --copy"
+  }
+}

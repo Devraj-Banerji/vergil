@@ -1,0 +1,12 @@
+{
+  "name": "vergil",
+  "description": "Vergil: plain-words safety checks for apps built with AI.",
+  "owner": { "name": "Devraj Banerji" },
+  "plugins": [
+    {
+      "name": "vergil",
+      "source": "./plugins/vergil",
+      "description": "Plain-words checks for the common ways AI-built apps leak data or money."
+    }
+  ]
+}
